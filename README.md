@@ -31,9 +31,10 @@ For more info please:
 
 ### Project naming conventions
 
-- Function names use *PascalCase*.
-- Variable names use *camelCase*
-- Constants and macros *UPPER_SNAKE_CASE*.
-- Instead of naming things with “test,” I’ll use random words :>
+- Function and class names: *PascalCase*
+- Variable names: *camelCase*
+- Constants and macros: *UPPER_SNAKE_CASE*
+- For private class members I might use: `m_`
+- Instead of naming things with “test”, I'll use random words :>
 
 I'd say good luck, but.. no luck from now on.
