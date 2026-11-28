@@ -1,8 +1,10 @@
-# Graphics
+# What is it ?
 
-A nice app for graphics related projects
+A nice app for rendering shader code and record it.
+This is in *alpha* version. Working *exe* versions are for windows and linux.
 
-## How to build it ON LINUX
+## How to build it **ON LINUX**
+\*No compiling on windows yet.
 You need:
 - `cmake`
 - `make` or `ninja`
@@ -11,7 +13,7 @@ You need:
 
 #### In the project folder:
 
-1. Make sure 'build.sh' has run permision
+1. Make sure `build.sh` has run permission
 ```bash
 chmod +x ./build.sh
 ```
@@ -20,8 +22,9 @@ chmod +x ./build.sh
 ```bash
 ./build.sh --run
 ```
+
 This will build and run with the default settings.
-For more info plese:
+For more info please:
 ```bash
 ./build.sh --help
 ```
@@ -33,4 +36,4 @@ For more info plese:
 - Constants and macros *UPPER_SNAKE_CASE*.
 - Instead of naming things with “test,” I’ll use random words :>
 
-I'd say good luck, but no luck from now on.
+I'd say good luck, but.. no luck from now on.
