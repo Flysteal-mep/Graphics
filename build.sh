@@ -26,14 +26,14 @@ Help()
 Usage: ${0##*/} [OPTIONS]
 
 Options:
-    -c, --compiler <name>       C compiler: clang or gcc (default: clang)
+    -c, --compiler <name>       Compiler: clang, gcc, x86_64-w64-mingw32  (default: clang)
     -g, --generator <name>      Build generator: make or Ninja (default: Ninja)
     -t, --build-type <type>     Build type: Debug or Release (default: Release)
     -o, --out <file>            Copy the executable to <file>
     -j, --jobs <N>              Number of parallel build jobs
         --clean                 Remove the build directory
-        --build                 Build the project
-        --run                   Run the program
+        --build                 Only Build the project
+        --run                   Build & Run the program
     -h, --help                  Show help
 EOF
 }
@@ -73,6 +73,7 @@ Args()
                 shift
                 ;;
             --build)
+                CLEAN=1
                 BUILD=1
                 shift
                 ;;
@@ -95,7 +96,7 @@ Args()
     done
 
     case "$BUILD_COMPILER" in
-        clang|gcc)
+        clang|gcc|x86_64-w64-mingw32)
             ;;
         *)
             echo "Error: Compiler must be 'clang' or 'gcc'" >&2;
@@ -145,8 +146,34 @@ Clean()
 Configure()
 {
     echo "-- Configuring project"
+    local compiler_args=()
+
+    case "$BUILD_COMPILER" in
+        x86_64-w64-mingw32)
+            compiler_args+=(
+                -DCMAKE_SYSTEM_NAME=Windows
+                -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc
+                -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++
+                -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres
+            )
+            ;;
+        clang)
+            compiler_args+=(
+                -DCMAKE_C_COMPILER=clang
+                -DCMAKE_CXX_COMPILER=clang++
+            )
+            ;;
+        gcc)
+            compiler_args+=(
+                -DCMAKE_C_COMPILER=gcc
+                -DCMAKE_CXX_COMPILER=g++
+            )
+            ;;
+    esac
+
     cmake -S "$SCRIPT_DIR" -B "$BUILD_DIR" -G "$BUILD_SYSTEM" \
-          -DCMAKE_C_COMPILER="$BUILD_COMPILER" -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+          "${compiler_args[@]}" \
+          -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
           -DOUTPUT_NAME="$OUTPUT_FILE"
 
     # For cmake build type https://stackoverflow.com/a/20423820/33231317 :>

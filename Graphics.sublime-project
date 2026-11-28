@@ -18,37 +18,58 @@
     "build_systems":
     [
         {
-            "name": "List",
+            "name": "Build & Run Release",
             "working_dir": "${project_path}",
-            "shell_cmd": "ls -la",
+            "cmd":
+            [
+                "alacritty",
+                "--hold",
+                "-e",
+                "${project_path}/build.sh",
+                "--generator", "Ninja",
+                "--build-type", "Release",
+                "--compiler", "clang",
+                "--run",
+                "--out", "Software"
+            ],
             "quiet": true,
+            "cancel":
+            {
+                "kill": true
+            }
+        },
+        {
+            "name": "Build debug for windows",
+            "working_dir": "${project_path}",
+            "cmd":
+            [
+                "alacritty",
+                "--hold",
+                "-e",
+                "${project_path}/build.sh",
+                "--generator", "Ninja",
+                "--build-type", "Debug",
+                "--compiler", "x86_64-w64-mingw32",
+                "--build",
+                "--out", "Software"
+            ],
+            "quiet": true,
+            "cancel":
+            {
+                "kill": true
+            }
         },
         {
             "name": "Clean",
             "working_dir": "${project_path}",
-            "shell_cmd": "${project_path}/build.sh --clean",
+            "cmd":
+            [
+                "${project_path}/build.sh",
+                "--clean",
+            ],
             "quiet": true
         },
-        {
-            "name": "Build & Run Debug",
-            "working_dir": "${project_path}",
-            "shell_cmd": "alacritty --hold -e ${project_path}/build.sh --build-type \"Debug\" --run -o \"Software\"",
-            "quiet": true,
-            "cancel":
-            {
-                "kill": true
-            }
-        },
-        {
-            "name": "Build & Run Release",
-            "working_dir": "${project_path}",
-            "shell_cmd": "${project_path}/build.sh --run -o \"Software\"",
-            "quiet": true,
-            "cancel":
-            {
-                "kill": true
-            }
-        },
+
     ]
 }
 

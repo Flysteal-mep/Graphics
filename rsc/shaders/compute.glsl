@@ -1,64 +1,124 @@
 #version 460 core
 
-layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
-layout(rgba32f, binding = 0) uniform image2D Image;
+layout(local_size_x = 16, local_size_y = 16) in;
 
-uniform float uTime = 0.0;
+layout(rgba32f, binding = 0) uniform writeonly image2D Image;
 
-// Tons of thx to @kishimisu his video
-// https://youtu.be/khblXafu7iA
+uniform float uPhase;
 
-// https://iquilezles.org/articles/distfunctions/
-float SphereSDF(vec3 point, float r)
-{
-    return length(point) - r;
-}
-float BoxSDF(vec3 point, vec3 b)
-{
-    vec3 q = abs(point) - b;
-    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
-}
+// code modified from
+// trinketMage in 2019-10-10 https://www.shadertoy.com/view/tdG3Rd
 
-vec3 RotationSDF_3D(vec3 point, vec3 axis, float angle)
+
+float colormap_red(float x)
 {
-    return mix(dot(axis, point) * axis, point, cos(angle) + cross(axis, point) * sin(angle));
-}
-mat2 RotationSDF_2D(float angle)
-{
-    float s = sin(angle);
-    float c = cos(angle);
-    return mat2(c, -s, s, c);
+    if (x < 0.0)
+    {
+        return 54.0 / 255.0;
+    }
+    if (x < 20049.0 / 82979.0)
+    {
+        return (829.79 * x + 54.51) / 255.0;
+    }
+
+    return 1.0;
 }
 
-float Map(vec3 point)
+float colormap_green(float x)
 {
-    float map = 0;
+    if (x < 20049.0 / 82979.0)
+    {
+        return 0.0;
+    }
+    if (x < 327013.0 / 810990.0)
+    {
+        return (8546482679670.0 / 10875673217.0 * x - 2064961390770.0 / 10875673217.0) / 255.0;
+    }
+    if (x <= 1.0)
+    {
+        return (103806720.0 / 483977.0 * x + 19607415.0 / 483977.0) / 255.0;
+    }
 
-    // normal one
-    vec3 spherePos_0 = vec3(sin(uTime), 0.0, 0.0);
-    float sphere_0 = SphereSDF(point - spherePos_0, 0.5);
-    map = min(sphere_0, 1.0);
-
-    // Scaled shpere
-    vec3 spherePos_1 = vec3(cos(uTime), 1.0, 0.0);
-    float sphere_1 = SphereSDF((point - spherePos_1) * 4, 0.5) / 4;
-    map = min(sphere_1, map);
-
-    // Rotates a box on z axis using
-    vec3 boxPos_0 = vec3(0, -1.0, 0.0 - uTime * 0.3);
-    vec3 localPos = fract(point - boxPos_0) - 0.5;
-
-    localPos.xy = RotationSDF_2D(uTime) * localPos.xy;
-    float box_0 = BoxSDF(localPos, vec3(0.1));
-    map = min(box_0, map);
-
-
-    float plane_0 = point.y + 1.5;
-    map = min(plane_0, map);
-
-    return map;
+    return 1.0;
 }
 
+float colormap_blue(float x)
+{
+    if (x < 0.0)
+    {
+        return 54.0 / 255.0;
+    }
+    if (x < 20049.0 / 82979.0)
+    {
+        return (829.79 * x + 54.51) / 255.0;
+    }
+    if (x < 20049.0 / 82979.0)
+    {
+        return 127.0 / 255.0;
+    }
+    if (x < 327013.0 / 810990.0)
+    {
+        return (792.0224934136139 * x - 64.36479073560233) / 255.0;
+    }
+
+    return 1.0;
+}
+
+vec4 colormap(float x)
+{
+    return vec4(
+        colormap_red(x),
+        colormap_green(x),
+        colormap_blue(x),
+        1.0
+    );
+}
+
+float rand(vec2 n)
+{
+    return fract(sin(dot(n, vec2(12.9898, 4.1414))) * 43758.5453);
+}
+
+float noise(vec2 p)
+{
+    vec2 ip = floor(p);
+    vec2 u = fract(p);
+    u = u * u * (3.0 - 2.0 * u);
+
+    float a = rand(ip);
+    float b = rand(ip + vec2(1.0, 0.0));
+    float c = rand(ip + vec2(0.0, 1.0));
+    float d = rand(ip + vec2(1.0, 1.0));
+
+    float res = mix(mix(rand(ip), rand(ip + vec2(1.0, 0.0)), u.x), mix(rand(ip + vec2(0.0, 1.0)), rand(ip+vec2(1.0, 1.0)), u.x), u.y);
+    return res * res;
+}
+
+const mat2 mtx = mat2(0.80, 0.60, -0.60, 0.80);
+
+float fbm(vec2 p)
+{
+    float f = 0.0;
+
+    f += 0.500000 * noise(p + sin(uPhase) * 0.2);
+    p = mtx * p * 2.02;
+    f += 0.031250 * noise(p);
+    p = mtx * p * 2.01;
+    f += 0.250000 * noise(p);
+    p = mtx * p * 2.03;
+    f += 0.125000 * noise(p);
+    p = mtx * p * 2.01;
+    f += 0.062500 * noise(p);
+    p = mtx * p * 2.04;
+    f += 0.015625 * noise(p + sin(uPhase));
+
+    return f / 0.96875;
+}
+
+float pattern(vec2 p)
+{
+    return fbm(p + fbm(p + fbm(p)));
+}
 
 void main()
 {
@@ -70,52 +130,11 @@ void main()
         return;
     }
 
-
-    vec2 uv = (vec2(pixel) + 0.5) / vec2(size) * 2.0 - 1.0;
-
-    // "camera"
-    vec3 rayOrigin = vec3(0.0, 0.0, -3.0);
-
-    float pov = 1.2;
-
-    // Each "camera" pixel path
-    vec3 rayDirection = normalize(vec3(uv, 1.0));
-    // Total distance that has been traveled by a ray
-    float distance = 0;
-
-    // Pixel color
-    vec3 color = vec3(0.0);
+    vec2 uv = (vec2(pixel) + 0.5) / vec2(size.x);
 
 
-    for (int i = 0; i < 90; i++)
-    {
-        // End point of each ray
-        vec3 point = rayOrigin + rayDirection * distance;
+    float shade = pattern(uv);
 
 
-        // Current distance in the scene
-        float scene = Map(point);
-
-
-
-        // exit if to small
-        if (scene < 0.001)
-        {
-            color = vec3(1.0, 0.0, 0.4);
-            break;
-        }
-
-        // March the ray "steps"
-        distance += scene;
-
-        if (distance > 100.0)
-        {
-            break;
-        }
-    }
-
-    color = vec3(distance * 0.02);
-
-
-    imageStore(Image, pixel, vec4(color, 1.0));
+    imageStore(Image, pixel, vec4(colormap(shade).rgb, shade));
 }

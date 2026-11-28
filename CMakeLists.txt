@@ -1,17 +1,22 @@
 cmake_minimum_required(VERSION 3.28 FATAL_ERROR)
-project(Graphics VERSION 0.0.0 LANGUAGES C)
+project(Graphics VERSION 0.0.0 LANGUAGES CXX)
 
-set(CMAKE_C_STANDARD 23)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 
 add_subdirectory(libs)
 
 
-file(GLOB_RECURSE SRC_FILES "${CMAKE_SOURCE_DIR}/src/*.c")
+file(GLOB_RECURSE SRC_FILES "${CMAKE_SOURCE_DIR}/src/*.cpp")
 add_executable(Software "${SRC_FILES}")
 
 target_include_directories(Software PUBLIC "${CMAKE_SOURCE_DIR}/include")
+target_include_directories(Software PRIVATE "${CMAKE_SOURCE_DIR}/src")
+
 target_link_libraries(Software PRIVATE projectLibs)
+
 
 if(DEFINED OUTPUT_NAME)
     set_target_properties(Software PROPERTIES OUTPUT_NAME ${OUTPUT_NAME})
