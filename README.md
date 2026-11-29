@@ -1,12 +1,19 @@
 [![Build](https://github.com/Flysteal-mep/Graphics/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/Flysteal-mep/Graphics/actions/workflows/main.yml)
 
-# What is it ?
+# What is it?
+A simple app for rendering shader code and recording the results.
 
-A nice app for rendering shader code and record it.
-This is in *alpha* version. Working *exe* versions are for windows and linux.
+The project is currently in **alpha** and ***prebuilt executables*** are available for Windows and Linux.
 
-## How to build it **ON LINUX**
-\*No compiling on windows yet.
+## How to use it
+Visit the [Releases page](https://github.com/Flysteal-mep/Graphics/releases) and download the archive for your Operating System, sorry mac. Unzip it, make sure the `rsc` folder exists and its files are included, then run the app, enjoy :>
+
+To build it yourself, follow the instructions below.
+
+
+> [!Caution]
+> This is tested to be built only on Linux (arch & ubuntu) 
+## How to build**
 You need:
 - `cmake`
 - `make` or `ninja`
