@@ -26,10 +26,10 @@
                 "--hold",
                 "-e",
                 "${project_path}/build.sh",
+                "--run",
                 "--generator", "Ninja",
                 "--build-type", "Release",
                 "--compiler", "clang",
-                "--run",
                 "--out", "Software"
             ],
             "quiet": true,
@@ -47,10 +47,10 @@
                 "--hold",
                 "-e",
                 "${project_path}/build.sh",
+                "--build",
                 "--generator", "Ninja",
                 "--build-type", "Debug",
                 "--compiler", "x86_64-w64-mingw32",
-                "--build",
                 "--out", "Software"
             ],
             "quiet": true,
