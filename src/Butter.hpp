@@ -1,16 +1,30 @@
 #pragma once
-#include <string>
-#include <filesystem>
-#include "imgui.h"
 
-struct GLFWwindow;
-struct GLFWmonitor;
+// TODO CLEAN THIS OUT. thx :>
+#include <glad/gl.h>
+#include <GLFW/glfw3.h>
+#include <iostream>
+#include <utility>
+#include <filesystem>
+#include <fstream>
+#include "imgui.h"
+#include "backends/imgui_impl_glfw.h"
+#include "backends/imgui_impl_opengl3.h"
+
+
+
+void DEBUG_FpsMs(void);
+
+
+
+// ---- next thingy ----
+
 
 
 struct CoalWindowInfo
 {
-    int width = 500;
-    int height = 500;
+    int width = 800;
+    int height = 800;
     std::string title = "SkyLands";
     GLFWmonitor* monitor = nullptr;
     GLFWwindow* share = nullptr;
@@ -38,21 +52,18 @@ public:
     GLFWwindow* Get() const;
     void Destroy();
     void LoadGLAD();
-
-    int GetWidth() const
-    {
-        return m_info.width;
-    }
-    int GetHeight() const
-    {
-        return m_info.height;
-    }
-
+    int GetWidth() const;
+    int GetHeight() const;
 
 private:
     GLFWwindow* m_window;
     CoalWindowInfo m_info;
 };
+
+
+
+// ---- next thingy ----
+
 
 
 std::string ReadFile(const std::filesystem::path& filePath);
@@ -61,6 +72,7 @@ class Shader
 {
 public:
     Shader(const std::filesystem::path& vertexPath, const std::filesystem::path& fragmentPath);
+    Shader(const std::filesystem::path& computePath);
 
     // Delete the copy constructor
     Shader(const Shader&) = delete;
@@ -73,7 +85,11 @@ public:
     Shader& operator=(Shader&& other) = delete;
 
     void Use() const;
+    unsigned int GetID() const;
     void Delete();
+
+    void SetFloat(const std::string& name, float value) const;
+    void SetInt(const std::string& name, int value) const;
 
 private:
     unsigned int m_programShader = 0;
@@ -81,8 +97,12 @@ private:
     unsigned int CompileShader(const std::filesystem::path& filePath, GLenum type);
     void Attach(unsigned int shaderID);
     void LinkProgram();
-
 };
+
+
+
+// ---- next thingy ----
+
 
 
 struct PaperImguiInfo
@@ -116,33 +136,18 @@ private:
 };
 
 
-class KiwiImage
+
+// ---- next thingy ----
+
+
+
+class ImguiLemon
 {
 public:
-    KiwiImage(const std::filesystem::path& filePath);
-    ~KiwiImage();
-
-    // Delete the copy constructor
-    KiwiImage(const KiwiImage&) = delete;
-    // Delete the copy assignment opeerator (no more a = b)
-    KiwiImage& operator=(const KiwiImage&) = delete;
-
-    // Delete the move constructor
-    KiwiImage(KiwiImage&& other) = delete;
-    // Delete the move assignment
-    KiwiImage& operator=(KiwiImage&& other) = delete;
-
-    void Delete();
-    unsigned int GetID() const;
-    int GetWidth() const;
-    int GetHeight() const;
-    const std::filesystem::path& GetPath() const;
+    ImguiLemon(const PaperImguiInfo& info);
+    ~ImguiLemon();
 
 private:
-    unsigned int m_glTextureID;
-
-    int m_width;
-    int m_height;
-    int m_channels;
-    std::filesystem::path m_filePath;
+    PaperImguiInfo m_info;
 };
+

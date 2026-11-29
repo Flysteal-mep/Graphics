@@ -1,20 +1,34 @@
-#include <glad/gl.h>
-#include <GLFW/glfw3.h>
 #include "Butter.hpp"
-#include <iostream>
-#include <fstream>
-#include <stdexcept>
-#include <utility>
-#include "imgui.h"
-#include "imgui_impl_glfw.h"
-#include "imgui_impl_opengl3.h"
-#define _CRT_SECURE_NO_WARNINGS
-#define STB_IMAGE_IMPLEMENTATION
-#include "stb_image.h"
+
+
+
+void DEBUG_FpsMs(void)
+{
+    // Must have glfw &
+    // In main loop
+    static int fps = 0;
+    static float time = glfwGetTime() + 1.0;
+
+    if (glfwGetTime() >= time)
+    {
+        time += 1.0;
+        std::cout << "FPS: " << fps << "      MS: " << 1000/(float)fps << "\n";
+        fps = 0;
+    }
+    fps++;
+}
+
+
+
+// ---- next thingy ----
+
+
 
 CoalWindow::CoalWindow(const CoalWindowInfo& info)
     :m_info(info)
-{}
+{
+
+}
 
 CoalWindow::~CoalWindow()
 {
@@ -23,10 +37,10 @@ CoalWindow::~CoalWindow()
 
 // https://en.cppreference.com/cpp/language/move_constructor !WARINUNG WHITE MODE!
 CoalWindow::CoalWindow(CoalWindow&& other) noexcept
-    :m_window(std::exchange(other.m_window, nullptr)),
-    m_info(std::move(other.m_info))
-{}
+    :m_window(std::exchange(other.m_window, nullptr)), m_info(std::move(other.m_info))
+{
 
+}
 // https://en.cppreference.com/cpp/language/move_assignment
 CoalWindow& CoalWindow::operator=(CoalWindow&& other) noexcept
 {
@@ -65,7 +79,7 @@ void CoalWindow::SetContext()
 {
     if (!m_window)
     {
-        throw std::runtime_error("- Can't set context of null window");
+        throw std::runtime_error("- Can't set context of a null window");
     }
 
     glfwMakeContextCurrent(m_window);
@@ -75,7 +89,7 @@ GLFWwindow* CoalWindow::Get() const
 {
     if (!m_window)
     {
-        std::cerr << "- Warning window IS null\n";
+        std::cerr << "- Warning window is null\n";
         return nullptr;
     }
 
@@ -86,7 +100,7 @@ void CoalWindow::Destroy()
 {
     if (!m_window)
     {
-        std::cerr << "- Warning window was already null\n";
+        std::cerr << "- Warning window is already null\n";
     }
 
     glfwDestroyWindow(m_window);
@@ -103,6 +117,21 @@ void CoalWindow::LoadGLAD()
         throw std::runtime_error("- Failed to initialize GLAD");
     }
 }
+
+int CoalWindow::GetWidth() const
+{
+    return m_info.width;
+}
+
+int CoalWindow::GetHeight() const
+{
+    return m_info.height;
+}
+
+
+
+// ---- next thingy ----
+
 
 
 std::string ReadFile(const std::filesystem::path& filePath)
@@ -161,9 +190,45 @@ Shader::Shader(const std::filesystem::path& vertexPath, const std::filesystem::p
     glDeleteShader(fragmentShader);
 }
 
+Shader::Shader(const std::filesystem::path& computePath)
+    :m_programShader(glCreateProgram())
+{
+   if (!m_programShader)
+   {
+        throw std::runtime_error("- Failed to create shader program");
+   }
+
+    unsigned int computeShader = 0;
+
+    try
+    {
+        computeShader = CompileShader(computePath, GL_COMPUTE_SHADER);
+        Attach(computeShader);
+
+        LinkProgram();
+    }
+    catch (...) // Catch ANY exception
+    {
+        if (computeShader)
+        {
+            glDeleteShader(computeShader);
+        }
+
+        Delete();
+        throw;
+    }
+
+    glDeleteShader(computeShader);
+}
+
 void Shader::Use() const
 {
     glUseProgram(m_programShader);
+}
+
+unsigned int Shader::GetID() const
+{
+    return m_programShader;
 }
 
 void Shader::Delete()
@@ -174,6 +239,20 @@ void Shader::Delete()
         m_programShader = 0;
     }
 }
+
+void Shader::SetFloat(const std::string& name, float value) const
+{
+    glUniform1f(glGetUniformLocation(m_programShader, name.c_str()), value);
+}
+
+void Shader::SetInt(const std::string& name, int value) const
+{
+    glUniform1i(glGetUniformLocation(m_programShader, name.c_str()), value);
+}
+
+
+// -- PRIVATE part of class--
+
 
 unsigned int Shader::CompileShader(const std::filesystem::path& filePath, GLenum type)
 {
@@ -232,9 +311,15 @@ void Shader::LinkProgram()
 }
 
 
+
+// ---- next thingy ----
+
+
+
 PaperImgui::PaperImgui(const PaperImguiInfo& info)
     :m_info(info)
 {
+
 }
 
 PaperImgui::~PaperImgui()
@@ -277,77 +362,17 @@ void PaperImgui::Shutdown()
 }
 
 
-KiwiImage::KiwiImage(const std::filesystem::path& filePath)
-    :m_filePath(filePath)
+
+// ---- next thingy ----
+
+
+// TODO
+ImguiLemon::ImguiLemon(const PaperImguiInfo& info)
 {
-    // ..filesystem::exists() apparently is not just for files
-    if (!std::filesystem::is_regular_file(m_filePath))
-    {
-        std::cerr << "- File path is invalid: " << m_filePath << '\n';
-    }
 
-    // https://github.com/nothings/stb
-    unsigned char* data = stbi_load(m_filePath.c_str(), &m_width, &m_height, &m_channels, 4);
-
-    // https://stackoverflow.com/questions/49462889/stbi-load-doesnt-return-any-value
-    if (!data)
-    {
-        std::cerr << "- Failed to load image with stbi" << '\n';
-        std::cerr << stbi_failure_reason();
-    }
-
-    glGenTextures(1, &m_glTextureID);
-    glBindTexture(GL_TEXTURE_2D, m_glTextureID);
-
-    // https://docs.gl/gl4/glTexImage2D
-    glTexImage2D(
-        GL_TEXTURE_2D,
-        0,
-        GL_RGBA8,
-        m_width,
-        m_height,
-        0,
-        GL_RGBA,
-        GL_UNSIGNED_BYTE,
-        data
-    );
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    stbi_image_free(data);
 }
 
-KiwiImage::~KiwiImage()
+ImguiLemon::~ImguiLemon()
 {
-    Delete();
-}
 
-void KiwiImage::Delete()
-{
-    if (m_glTextureID)
-    {
-        glDeleteTextures(1, &m_glTextureID);
-        m_glTextureID = 0;
-    }
-}
-
-unsigned int KiwiImage::GetID() const
-{
-    return m_glTextureID;
-}
-
-int KiwiImage::GetWidth() const
-{
-    return m_width;
-}
-
-int KiwiImage::GetHeight() const
-{
-    return m_height;
-}
-
-const std::filesystem::path& KiwiImage::GetPath() const
-{
-    return m_filePath;
 }

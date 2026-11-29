@@ -1,23 +1,40 @@
-[![Build](https://github.com/Flysteal-mep/Graphics/actions/workflows/main.yml/badge.svg)](https://github.com/Flysteal-mep/Graphics/actions/workflows/main.yml)
+# What is it ?
 
-# Graphics
+A nice app for rendering shader code and record it.
+This is in *alpha* version. Working *exe* versions are for windows and linux.
 
-A graphics app for C++
-Not to sure about it, yet :>
+## How to build it **ON LINUX**
+\*No compiling on windows yet.
+You need:
+- `cmake`
+- `make` or `ninja`
+- `gcc` or `clang` or `x86_64-w64-mingw32`(for windows)
+- `ffmpeg`
 
-It uses `pybind`, `glfw`, and `imgui` as Git submodules.
+#### In the project folder:
 
-## Structure
+1. Make sure `build.sh` has run permission
+```bash
+chmod +x ./build.sh
+```
 
-For now, only the C++ side is available. Python support is coming soon :)
+2. Then run it by:
+```bash
+./build.sh --run
+```
 
-### Extra
+This will build and run with the default settings.
+For more info please:
+```bash
+./build.sh --help
+```
 
-#### Project naming conventions
+### Project naming conventions
 
-- Class names will use *PascalCase*.
-- Function names will use *PascalCase*.
-- Variable names will use *camelCase*.
-- Constants will use *UPPER_CASE*.
-- For private class members, I might use `_m` or `m_`.
-- Instead of naming things with “test,” I’ll use random words.
+- Function and class names: *PascalCase*
+- Variable names: *camelCase*
+- Constants and macros: *UPPER_SNAKE_CASE*
+- For private class members I might use: `m_`
+- Instead of naming things with “test”, I'll use random words :>
+
+I'd say good luck, but.. no luck from now on.

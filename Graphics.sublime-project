@@ -18,27 +18,58 @@
     "build_systems":
     [
         {
-            "name": "List",
+            "name": "Build & Run Release",
             "working_dir": "${project_path}",
-            "shell_cmd": "ls -la",
-            "quiet": true,
-        },
-        {
-            "name": "Clean",
-            "working_dir": "${project_path}",
-            "shell_cmd": "${project_path}/build.sh -c",
-            "quiet": true
-        },
-        {
-            "name": "Build & Run",
-            "working_dir": "${project_path}",
-            "shell_cmd": "${project_path}/build.sh -r",
+            "cmd":
+            [
+                "alacritty",
+                "--hold",
+                "-e",
+                "${project_path}/build.sh",
+                "--run",
+                "--generator", "Ninja",
+                "--build-type", "Release",
+                "--compiler", "clang",
+                "--out", "Software"
+            ],
             "quiet": true,
             "cancel":
             {
                 "kill": true
             }
-        }
+        },
+        {
+            "name": "Build debug for windows",
+            "working_dir": "${project_path}",
+            "cmd":
+            [
+                "alacritty",
+                "--hold",
+                "-e",
+                "${project_path}/build.sh",
+                "--build",
+                "--generator", "Ninja",
+                "--build-type", "Debug",
+                "--compiler", "x86_64-w64-mingw32",
+                "--out", "Software"
+            ],
+            "quiet": true,
+            "cancel":
+            {
+                "kill": true
+            }
+        },
+        {
+            "name": "Clean",
+            "working_dir": "${project_path}",
+            "cmd":
+            [
+                "${project_path}/build.sh",
+                "--clean",
+            ],
+            "quiet": true
+        },
+
     ]
 }
 
