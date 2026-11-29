@@ -13,7 +13,7 @@ To build it yourself, follow the instructions below.
 
 > [!Caution]
 > This is tested to be built only on Linux (arch & ubuntu) 
-## How to build**
+## How to build
 You need:
 - `cmake`
 - `make` or `ninja`
