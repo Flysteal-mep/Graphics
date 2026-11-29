@@ -1,0 +1,70 @@
+name: Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  linux-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build g++ ffmpeg \
+            wayland-protocols libwayland-dev \
+            libx11-dev libxkbcommon-dev libxrandr-dev \
+            libxinerama-dev libxcursor-dev libxi-dev libgl-dev
+
+      - name: Build Linux
+        run: bash ./build.sh --build --generator Ninja --build-type Debug --compiler gcc --out SkyLands
+
+      - name: Upload Linux binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-binary
+          path: build/SkyLands
+          if-no-files-found: error
+
+  windows-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build mingw-w64 ffmpeg
+
+      - name: Build Windows x86_64
+        run: bash ./build.sh --build --generator Ninja --build-type Debug --compiler x86_64-w64-mingw32 --out SkyLands
+
+      - name: MinGW runtime DLLs
+        run: |
+          for dll in libgcc_s_seh-1.dll libstdc++-6.dll; do
+              path="$(x86_64-w64-mingw32-g++ -print-file-name="$dll")"
+              if [[ ! -f "$path" ]]; then
+                  echo "Could not find $dll (compiler returned: $path)" >&2
+                  exit 1
+              fi
+              cp "$path" build/
+          done
+
+      - name: Upload Windows binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-binary
+          path: |
+            build/SkyLands.exe
+            build/libgcc_s_seh-1.dll
+            build/libstdc++-6.dll
+          if-no-files-found: error
