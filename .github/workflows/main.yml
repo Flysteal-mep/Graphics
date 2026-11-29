@@ -28,7 +28,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: linux-binary
-          path: build/Software
+          path: build/SkyLands
           if-no-files-found: error
 
   windows-build:
@@ -52,5 +52,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: windows-binary
-          path: build/Software.exe
+          path: build/SkyLands.exe
           if-no-files-found: error

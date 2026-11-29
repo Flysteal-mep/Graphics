@@ -183,7 +183,18 @@ Build()
 {
     echo "-- Building project"
     cmake --build "$BUILD_DIR" --config "$BUILD_TYPE" --parallel "$BUILD_JOBS"
+
+    local exe="$BUILD_DIR/$OUTPUT_FILE"
+    [[ -x "$exe" ]] || exe="$exe.exe"
+
+    if [[ ! -x "$exe" ]]; then
+        echo "Error: Executable not found: $OUTPUT_FILE" >&2
+        return 1
+    fi
+
+    echo "-- Output file: $exe"
 }
+
 
 Executable()
 {
