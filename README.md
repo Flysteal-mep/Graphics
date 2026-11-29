@@ -24,7 +24,7 @@ You need:
 
 1. Make sure `build.sh` has run permission
 ```bash
-chmod +x ./build.sh
+chmod +x ./build.sh --build
 ```
 
 2. Then run it by:
