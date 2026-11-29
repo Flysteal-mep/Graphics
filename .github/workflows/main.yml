@@ -1,0 +1,56 @@
+name: Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  linux-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build g++ ffmpeg \
+            wayland-protocols libwayland-dev \
+            libx11-dev libxkbcommon-dev libxrandr-dev \
+            libxinerama-dev libxcursor-dev libxi-dev libgl-dev
+
+      - name: Build Linux
+        run: bash ./build.sh --build --generator Ninja --build-type Debug --compiler gcc --out SkyLands
+
+      - name: Upload Linux binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-binary
+          path: build/Software
+          if-no-files-found: error
+
+  windows-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build mingw-w64 ffmpeg
+
+      - name: Build Windows x86_64
+        run: bash ./build.sh --build --generator Ninja --build-type Debug --compiler x86_64-w64-mingw32 --out SkyLands
+
+      - name: Upload Windows binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-binary
+          path: build/Software.exe
+          if-no-files-found: error
