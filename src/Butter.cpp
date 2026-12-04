@@ -1,7 +1,5 @@
 #include "Butter.hpp"
 
-
-
 void DEBUG_FpsMs(void)
 {
     // Must have glfw &
@@ -134,13 +132,107 @@ int CoalWindow::GetHeight() const
 
 
 
-std::string ReadFile(const std::filesystem::path& filePath)
+
+Shader::Shader()
+    :m_program(glCreateProgram()), m_shaders{0}
+{
+    if (!m_program)
+    {
+        throw std::runtime_error("- Failed to create shader program");
+    }
+}
+
+Shader::~Shader()
+{
+    Delete();
+}
+
+void Shader::Add(const std::filesystem::path& filePath, GLenum type)
+{
+    if (filePath.empty())
+    {
+        throw std::runtime_error("- Error: Adding a shader requires a path");
+    }
+
+    m_shaders.push_back({filePath, type});
+}
+
+void Shader::Create()
+{
+    try
+    {
+        for (auto& shader : m_shaders)
+        {
+            shader.ID = Compile(shader.filePath, shader.type);
+            Attach(shader.ID);
+        }
+
+        LinkProgram();
+
+        for (auto& shader : m_shaders)
+        {
+            glDeleteShader(shader.ID);
+        }
+    }
+    catch (...)
+    {
+        // free m_shaders.
+        throw;
+    }
+}
+
+void Shader::Use() const
+{
+    glUseProgram(m_program);
+}
+
+GLuint Shader::Get() const
+{
+    return m_program;
+}
+
+void Shader::Reload()
+{
+    // TODO
+    std::cerr << "not added yet";
+}
+
+void Shader::Delete()
+{
+    if (m_program)
+    {
+        glDeleteProgram(m_program);
+        m_program = 0;
+    }
+}
+
+void Shader::SetFloat(const std::string& name, float value) const
+{
+    glUniform1f(glGetUniformLocation(m_program, name.c_str()), value);
+}
+
+void Shader::SetInt(const std::string& name, int value) const
+{
+    glUniform1i(glGetUniformLocation(m_program, name.c_str()), value);
+}
+
+void Shader::SetVec3(const std::string& name, float x, float y, float z) const
+{
+    glUniform3f(glGetUniformLocation(m_program, name.c_str()), x, y, z);
+}
+
+
+// private:
+
+
+// https://stackoverflow.com/questions/2602013/read-whole-ascii-file-into-c-stdstring
+std::string Shader::ReadFile(const std::filesystem::path& filePath)
 {
     std::ifstream file(filePath, std::ios::binary);
 
     if (!file)
     {
-        std::cerr << "Failed to open file: " << filePath << '\n';
+        std::cerr << "- Failed to open file: " << filePath << '\n';
         return {};
     }
 
@@ -150,111 +242,7 @@ std::string ReadFile(const std::filesystem::path& filePath)
     return contents.str();
 }
 
-Shader::Shader(const std::filesystem::path& vertexPath, const std::filesystem::path& fragmentPath)
-    :m_programShader(glCreateProgram())
-{
-   if (!m_programShader)
-   {
-        throw std::runtime_error("- Failed to create shader program");
-   }
-
-    unsigned int vertexShader = 0;
-    unsigned int fragmentShader = 0;
-
-    try
-    {
-        vertexShader = CompileShader(vertexPath, GL_VERTEX_SHADER);
-        Attach(vertexShader);
-
-        fragmentShader = CompileShader(fragmentPath, GL_FRAGMENT_SHADER);
-        Attach(fragmentShader);
-
-        LinkProgram();
-    }
-    catch (...) // Catch ANY exception
-    {
-        if (vertexShader)
-        {
-            glDeleteShader(vertexShader);
-        }
-        if (fragmentShader)
-        {
-            glDeleteShader(fragmentShader);
-        }
-
-        Delete();
-        throw;
-    }
-
-    glDeleteShader(vertexShader);
-    glDeleteShader(fragmentShader);
-}
-
-Shader::Shader(const std::filesystem::path& computePath)
-    :m_programShader(glCreateProgram())
-{
-   if (!m_programShader)
-   {
-        throw std::runtime_error("- Failed to create shader program");
-   }
-
-    unsigned int computeShader = 0;
-
-    try
-    {
-        computeShader = CompileShader(computePath, GL_COMPUTE_SHADER);
-        Attach(computeShader);
-
-        LinkProgram();
-    }
-    catch (...) // Catch ANY exception
-    {
-        if (computeShader)
-        {
-            glDeleteShader(computeShader);
-        }
-
-        Delete();
-        throw;
-    }
-
-    glDeleteShader(computeShader);
-}
-
-void Shader::Use() const
-{
-    glUseProgram(m_programShader);
-}
-
-unsigned int Shader::GetID() const
-{
-    return m_programShader;
-}
-
-void Shader::Delete()
-{
-    if (m_programShader)
-    {
-        glDeleteProgram(m_programShader);
-        m_programShader = 0;
-    }
-}
-
-void Shader::SetFloat(const std::string& name, float value) const
-{
-    glUniform1f(glGetUniformLocation(m_programShader, name.c_str()), value);
-}
-
-void Shader::SetInt(const std::string& name, int value) const
-{
-    glUniform1i(glGetUniformLocation(m_programShader, name.c_str()), value);
-}
-
-
-// -- PRIVATE part of class--
-
-
-unsigned int Shader::CompileShader(const std::filesystem::path& filePath, GLenum type)
+GLuint Shader::Compile(const std::filesystem::path& filePath, GLenum type)
 {
     std::string source = ReadFile(filePath);
     const char* shaderSource = source.c_str();
@@ -268,12 +256,12 @@ unsigned int Shader::CompileShader(const std::filesystem::path& filePath, GLenum
     glShaderSource(shader, 1, &shaderSource, nullptr);
     glCompileShader(shader);
 
-    int success = GL_FALSE;
+    GLint success = GL_FALSE;
     glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
 
     if (!success)
     {
-        int logLength = 0;
+        GLsizei logLength = 0;
         glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &logLength);
 
         std::string log(logLength, '\0');
@@ -286,25 +274,26 @@ unsigned int Shader::CompileShader(const std::filesystem::path& filePath, GLenum
     return shader;
 }
 
-void Shader::Attach(unsigned int shaderID)
+void Shader::Attach(GLuint shader)
 {
-    glAttachShader(m_programShader, shaderID);
+    glAttachShader(m_program, shader);
 }
 
 void Shader::LinkProgram()
 {
-    glLinkProgram(m_programShader);
+    glLinkProgram(m_program);
 
-    int success = GL_FALSE;
-    glGetProgramiv(m_programShader, GL_LINK_STATUS, &success);
+    GLint success = GL_FALSE;
+    glGetProgramiv(m_program, GL_LINK_STATUS, &success);
 
+    // https://docs.gl/gl4/glLinkProgram
     if (!success)
     {
-        int logLength = 0;
-        glGetProgramiv(m_programShader, GL_INFO_LOG_LENGTH, &logLength);
+        GLsizei logLength = 0;
+        glGetProgramiv(m_program, GL_INFO_LOG_LENGTH, &logLength);
 
         std::string log(logLength, '\0');
-        glGetProgramInfoLog(m_programShader, logLength, nullptr, log.data());
+        glGetProgramInfoLog(m_program, logLength, nullptr, log.data());
 
         throw std::runtime_error("- Failed to link shader program:\n" + log);
     }
@@ -316,63 +305,101 @@ void Shader::LinkProgram()
 
 
 
-PaperImgui::PaperImgui(const PaperImguiInfo& info)
-    :m_info(info)
+MellonRecorder::MellonRecorder()
 {
 
 }
 
-PaperImgui::~PaperImgui()
+MellonRecorder::~MellonRecorder()
 {
-    Shutdown();
+    Stop();
 }
 
-void PaperImgui::Init(GLFWwindow* window)
+void MellonRecorder::Set(const MellonRecorderInfo& info)
 {
-    IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
-
-    ImGui::GetIO().ConfigFlags |= m_info.configFlags;
-
-    ImGui_ImplGlfw_InitForOpenGL(window, true);
-    ImGui_ImplOpenGL3_Init();
+    m_info = info;
+    m_pixels.resize(m_info.m_width * m_info.m_height * 4);
 }
 
-void PaperImgui::NewFrame()
+bool MellonRecorder::Start()
 {
-    ImGui_ImplOpenGL3_NewFrame();
-    ImGui_ImplGlfw_NewFrame();
-    ImGui::NewFrame();
-}
-
-void PaperImgui::Render()
-{
-    ImGui::Render();
-    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-}
-
-void PaperImgui::Shutdown()
-{
-    if (ImGui::GetCurrentContext())
+    if (m_recording)
     {
-        ImGui_ImplOpenGL3_Shutdown();
-        ImGui_ImplGlfw_Shutdown();
-        ImGui::DestroyContext();
+        return true;
     }
+
+    std::string command =
+        "ffmpeg -y "
+        "-f rawvideo "
+        "-pixel_format rgba "
+        "-video_size " +
+        std::to_string(m_info.m_width) + "x" +
+        std::to_string(m_info.m_height) +
+        " -framerate " + std::to_string(m_info.m_fps) +
+        " -i - "
+        "-vf vflip "
+        "-c:v libx264 "
+        "-preset veryfast "
+        "-crf 18 "
+        "-pix_fmt yuv420p "
+        "\"" + std::string(m_info.m_output) + "\"";
+
+#ifdef _WIN32
+    m_ffmpeg = _popen(command.c_str(), "wb");
+#else
+    m_ffmpeg = popen(command.c_str(), "w");
+#endif
+
+    if (!m_ffmpeg)
+    {
+        return false;
+    }
+
+    m_recording = true;
+
+    return true;
 }
 
-
-
-// ---- next thingy ----
-
-
-// TODO
-ImguiLemon::ImguiLemon(const PaperImguiInfo& info)
+void MellonRecorder::GetFrame(GLuint texture)
 {
+    if (!m_recording)
+    {
+        return;
+    }
 
+    glBindTexture(GL_TEXTURE_2D, texture);
+
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+
+    glGetTexImage(
+        GL_TEXTURE_2D,
+        0,
+        GL_RGBA,
+        GL_UNSIGNED_BYTE,
+        m_pixels.data()
+    );
+
+    fwrite(
+        m_pixels.data(),
+        1,
+        m_pixels.size(),
+        m_ffmpeg
+    );
 }
 
-ImguiLemon::~ImguiLemon()
+void MellonRecorder::Stop()
 {
+    if (!m_recording)
+    {
+        return;
+    }
 
+#ifdef _WIN32
+    _pclose(m_ffmpeg);
+#else
+    pclose(m_ffmpeg);
+#endif
+
+    m_ffmpeg = nullptr;
+    m_recording = false;
 }

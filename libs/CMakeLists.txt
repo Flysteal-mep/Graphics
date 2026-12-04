@@ -34,10 +34,14 @@ target_include_directories(imgui PUBLIC
 
 target_link_libraries(imgui PUBLIC glfw)
 
+# find_package(glm CONFIG REQUIRED)
+add_subdirectory(glm)
+
 
 add_library(projectLibs INTERFACE)
 target_link_libraries(projectLibs INTERFACE
     glad
     glfw
     imgui
+    glm::glm
 )

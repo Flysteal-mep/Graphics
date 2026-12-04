@@ -1,10 +1,5 @@
 #include "Butter.hpp"
 
-constexpr int RENDER_WIDTH = 3840;
-constexpr int RENDER_HEIGHT = 2160;
-
-typedef unsigned int  uint;
-
 void WindowSizeCallback(GLFWwindow* window, int width, int height)
 {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -16,7 +11,7 @@ int main()
     if (!glfwInit())
     {
         std::cerr << "- Failed to initialize GLFW\n";
-        return 1;
+        return -1;
     }
 
     // Source - https://stackoverflow.com/q/30148989
@@ -28,50 +23,75 @@ int main()
         glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
     #endif
 
+    float windowScaleFactor = ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor());
+    CoalWindowInfo windowInfo
+    {
+        (int)(800 * windowScaleFactor),
+        (int)(800 * windowScaleFactor),
+        "SkyLands",
+        nullptr,
+        nullptr
+    };
 
-    CoalWindowInfo windowInfo{};
     CoalWindow window(windowInfo);
     window.Create();
-    window.LoadGLAD();
 
+    glfwMakeContextCurrent(window.Get());
+
+    window.LoadGLAD();
 
     int framebufferWidth, framebufferHeight;
     glfwGetFramebufferSize(window.Get(), &framebufferWidth, &framebufferHeight);
     glViewport(0, 0, framebufferWidth, framebufferHeight);
     glfwSetFramebufferSizeCallback(window.Get(), WindowSizeCallback);
-    glfwSwapInterval(0);
+    glfwSwapInterval(1);
 
 
-    PaperImguiInfo imguiInfo{};
-    imguiInfo.configFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    imguiInfo.configFlags |= ImGuiConfigFlags_NavEnableGamepad;
-    imguiInfo.configFlags |= ImGuiConfigFlags_DockingEnable;
+    // https://github.com/ocornut/imgui/blob/master/examples/example_glfw_opengl3/main.cpp
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO(); (void)io;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
-    PaperImgui imgui(imguiInfo);
-    imgui.Init(window.Get());
+    ImGuiStyle& style = ImGui::GetStyle();
+    //ImGui::StyleColorsLight();
+    ImGui::StyleColorsDark();
+    style.FontSizeBase = 16.0f;
+    style.ScaleAllSizes(windowScaleFactor);
+    style.FontScaleDpi = windowScaleFactor;
 
-    ImguiLemon lemon(imguiInfo);
+    ImGui_ImplGlfw_InitForOpenGL(window.Get(), true);
+    ImGui_ImplOpenGL3_Init();
 
 
-    Shader computeShader("rsc/shaders/compute.glsl");
-    // TODO yk
-                    #define TEXTURE_WIDTH RENDER_WIDTH
-                    #define TEXTURE_HEIGHT RENDER_HEIGHT
+    GLuint texture = 0;
+    int texture_width = 512;
+    int texture_height = 512;
+    {
+        glGenTextures(1, &texture);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, texture);
 
-                    uint texture = 0;
+        // OpemGL uses S and T insted of U V or X Y (for 3D is R)
+        // https://learnopengl.com/Getting-started/Textures
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
 
-                    glGenTextures(1, &texture);
-                    glActiveTexture(GL_TEXTURE0);
-                    glBindTexture(GL_TEXTURE_2D, texture);
-                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-                    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, TEXTURE_WIDTH, TEXTURE_HEIGHT, 0, GL_RGBA, GL_FLOAT, NULL);
+        // https://learnopengl.com/Guest-Articles/2022/Compute-Shaders/Introduction
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, texture_width, texture_height, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
+        // glGenerateMipmap(GL_TEXTURE_2D);
+        glBindImageTexture(0, texture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA32F);
+    }
 
-                    glBindImageTexture(0, texture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
 
-    computeShader.SetInt("Image", 0);
+    Shader sceneShader;
+    sceneShader.Add("rsc/shaders/compute.glsl", GL_COMPUTE_SHADER);
+    sceneShader.Create();
+
+    sceneShader.SetInt("uImage", 0);
+
 
     while (!glfwWindowShouldClose(window.Get()))
     {
@@ -81,38 +101,45 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 
-        {
-            computeShader.Use();
-            glDispatchCompute((TEXTURE_WIDTH + 15) / 16, (TEXTURE_HEIGHT + 15) / 16, 1);
-            glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
-        }
+        ImGui_ImplOpenGL3_NewFrame();
+        ImGui_ImplGlfw_NewFrame();
+        ImGui::NewFrame();
+            ImGui::DockSpaceOverViewport();
 
-        {
-            imgui.NewFrame();
-
-            ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
             ImGui::ShowDemoWindow();
 
-            ImGui::Begin("Render scene");
-
-            ImGui::Image(
-                texture,
-                ImGui::GetContentRegionAvail(),
-                // to make it right side up
-                ImVec2(0, 1),
-                ImVec2(1, 0)
-            );
+            ImGui::Begin("Settings");
 
             ImGui::End();
 
-            imgui.Render();
-        }
+
+            ImGui::Begin("Scene");
+
+            {
+                sceneShader.Use();
+                glDispatchCompute(texture_width, texture_height, 1);
+                glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
+            }
+
+            ImGui::Image((ImTextureID)(intptr_t)texture, ImVec2(texture_width, texture_height));
+
+            ImGui::End();
+        ImGui::Render();
+        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
 
         glfwSwapBuffers(window.Get());
     }
 
+    glDeleteTextures(1, &texture);
 
-    glfwTerminate();
+    sceneShader.Delete();
+
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplGlfw_Shutdown();
+    ImGui::DestroyContext();
+
+    window.Destroy();
 
     return 0;
 }

@@ -1,16 +1,18 @@
 #pragma once
 
-// TODO CLEAN THIS OUT. thx :>
-#include <glad/gl.h>
-#include <GLFW/glfw3.h>
+// TODO: CLEAN THIS OUT. thx :>
 #include <iostream>
-#include <utility>
 #include <filesystem>
 #include <fstream>
+#include <vector>
+#include <stdexcept>
+#include <utility>
+// #include <cmath>
+#include <glad/gl.h>
+#include <GLFW/glfw3.h>
 #include "imgui.h"
-#include "backends/imgui_impl_glfw.h"
-#include "backends/imgui_impl_opengl3.h"
-
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_opengl3.h"
 
 
 void DEBUG_FpsMs(void);
@@ -66,36 +68,47 @@ private:
 
 
 
-std::string ReadFile(const std::filesystem::path& filePath);
-
 class Shader
 {
 public:
-    Shader(const std::filesystem::path& vertexPath, const std::filesystem::path& fragmentPath);
-    Shader(const std::filesystem::path& computePath);
+    Shader();
+    ~Shader();
 
     // Delete the copy constructor
     Shader(const Shader&) = delete;
     // Delete the copy assignment opeerator (no more a = b)
     Shader& operator=(const Shader&) = delete;
 
-    // Delete the move constructor
+    // Move constructor is deleted
     Shader(Shader&& other) = delete;
-    // Delete the move assignment
+    // Move assignment is deletedb
     Shader& operator=(Shader&& other) = delete;
 
+    void Add(const std::filesystem::path& filePath, GLenum type);
+    void Create();
     void Use() const;
-    unsigned int GetID() const;
-    void Delete();
+    GLuint Get() const;
+    void Reload();
 
+    void Delete();
     void SetFloat(const std::string& name, float value) const;
     void SetInt(const std::string& name, int value) const;
+    void SetVec3(const std::string& name, float x, float y, float z) const;
 
 private:
-    unsigned int m_programShader = 0;
+    GLuint m_program;
 
-    unsigned int CompileShader(const std::filesystem::path& filePath, GLenum type);
-    void Attach(unsigned int shaderID);
+    struct m_shader
+    {
+        std::filesystem::path filePath;
+        GLenum type;
+        GLuint ID = 0;
+    };
+    std::vector<m_shader> m_shaders;
+
+    std::string ReadFile(const std::filesystem::path& filePath);
+    GLuint Compile(const std::filesystem::path& filePath, GLenum type);
+    void Attach(GLuint shader);
     void LinkProgram();
 };
 
@@ -105,49 +118,29 @@ private:
 
 
 
-struct PaperImguiInfo
+struct MellonRecorderInfo
 {
-    ImGuiConfigFlags configFlags = ImGuiConfigFlags_None;
+    unsigned int m_width;
+    unsigned int m_height;
+    unsigned int m_fps = 60;
+    const char* m_output = "output.mp4";
 };
 
-class PaperImgui
-{
-public:
-    PaperImgui(const PaperImguiInfo& info);
-    ~PaperImgui();
-
-    // Delete the copy constructor
-    PaperImgui(const PaperImgui&) = delete;
-    // Delete the copy assignment opeerator (no more a = b)
-    PaperImgui& operator=(const PaperImgui&) = delete;
-
-    // Delete the move constructor
-    PaperImgui(PaperImgui&& other) = delete;
-    // Delete the move assignment
-    PaperImgui& operator=(PaperImgui&& other) = delete;
-
-    void Init(GLFWwindow* window);
-    void NewFrame();
-    void Render();
-    void Shutdown();
-
-private:
-    PaperImguiInfo m_info;
-};
-
-
-
-// ---- next thingy ----
-
-
-
-class ImguiLemon
+class MellonRecorder
 {
 public:
-    ImguiLemon(const PaperImguiInfo& info);
-    ~ImguiLemon();
+    MellonRecorder();
+    ~MellonRecorder();
+
+    void Set(const MellonRecorderInfo& info);
+
+    bool Start();
+    void GetFrame(GLuint texture);
+    void Stop();
 
 private:
-    PaperImguiInfo m_info;
+    MellonRecorderInfo m_info;
+    FILE* m_ffmpeg = nullptr;
+    std::vector<uint8_t> m_pixels;
+    bool m_recording = false;
 };
-
