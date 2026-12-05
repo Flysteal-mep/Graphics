@@ -1,9 +1,10 @@
 #version 460 core
 
-layout(local_size_x = 1, local_size_y = 1) in;
+layout(local_size_x = 8, local_size_y = 8) in;
 
 layout(rgba32f, binding = 0) uniform writeonly image2D uImage;
 
+uniform float uTime = 0.0f;
 
 void main()
 {
@@ -22,7 +23,7 @@ void main()
 // ]
 
 
-    vec3 col = vec3(UV, 0);
+    vec3 col = vec3(UV, sin(uTime));
 
 
 // [

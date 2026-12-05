@@ -1,4 +1,14 @@
-#include "Butter.hpp"
+#include "CoalWindow.hpp"
+#include "Shader.hpp"
+#include "MellonRecorder.hpp"
+#include "RenderTexture.hpp"
+#include <algorithm>
+#include <cstdio>
+#include <iostream>
+#include "imgui.h"
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_opengl3.h"
+#include "misc/cpp/imgui_stdlib.h"
 
 void WindowSizeCallback(GLFWwindow* window, int width, int height)
 {
@@ -44,46 +54,31 @@ int main()
     glfwGetFramebufferSize(window.Get(), &framebufferWidth, &framebufferHeight);
     glViewport(0, 0, framebufferWidth, framebufferHeight);
     glfwSetFramebufferSizeCallback(window.Get(), WindowSizeCallback);
-    glfwSwapInterval(1);
 
 
     // https://github.com/ocornut/imgui/blob/master/examples/example_glfw_opengl3/main.cpp
     IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
-    ImGuiIO& io = ImGui::GetIO(); (void)io;
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
-    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
-    ImGuiStyle& style = ImGui::GetStyle();
+    ImGui::CreateContext();
+    ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+    ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+
     //ImGui::StyleColorsLight();
     ImGui::StyleColorsDark();
-    style.FontSizeBase = 16.0f;
-    style.ScaleAllSizes(windowScaleFactor);
-    style.FontScaleDpi = windowScaleFactor;
+    ImGui::GetStyle().ScaleAllSizes(windowScaleFactor);
+    ImGui::GetStyle().FontScaleDpi = windowScaleFactor;
+    ImGui::GetStyle().FontSizeBase = 16.0f;
 
     ImGui_ImplGlfw_InitForOpenGL(window.Get(), true);
     ImGui_ImplOpenGL3_Init();
 
 
-    GLuint texture = 0;
-    int texture_width = 512;
-    int texture_height = 512;
-    {
-        glGenTextures(1, &texture);
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, texture);
+    int renderWidth = 1920;
+    int renderHeight = 1080;
 
-        // OpemGL uses S and T insted of U V or X Y (for 3D is R)
-        // https://learnopengl.com/Getting-started/Textures
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-
-        // https://learnopengl.com/Guest-Articles/2022/Compute-Shaders/Introduction
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, texture_width, texture_height, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
-        // glGenerateMipmap(GL_TEXTURE_2D);
-        glBindImageTexture(0, texture, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA32F);
-    }
+    RenderTexture texture;
+    texture.Resize(renderWidth, renderHeight);
 
 
     Shader sceneShader;
@@ -92,6 +87,24 @@ int main()
 
     sceneShader.SetInt("uImage", 0);
 
+
+    MellonRecorder recorder;
+    MellonRecorderInfo mellonInfo
+    {
+        (uint)renderWidth,
+        (uint)renderHeight,
+        60,
+        "output.mp4"
+    };
+
+
+    const int MAX_ANIMATION_FRAMES = 6000;
+    bool animate = true;
+    int animationFps = 60;
+    int animationFrame = 0;
+    int animationFrames = 600;
+    float animationSeconds = animationFrames / (float)animationFps;
+    bool recording = false;
 
     while (!glfwWindowShouldClose(window.Get()))
     {
@@ -109,37 +122,163 @@ int main()
             ImGui::ShowDemoWindow();
 
             ImGui::Begin("Settings");
+                ImGui::SeparatorText("Renderer & preview");
+
+                // Disable the next ui if recording is TRUE
+                ImGui::BeginDisabled(recording);
+                    ImGui::Checkbox("animate", &animate);
+                    ImGui::SameLine();
+                    if (ImGui::Button("reset"))
+                    {
+                        animationFps = 60;
+                        animationFrame = 0;
+                        animationFrames = 600;
+                    }
+
+                    ImGui::SetNextItemWidth(120.0f);
+                    ImGui::InputInt("Frames Per Second", &animationFps);
+                    animationFps = std::clamp(animationFps, 1, 240);
+
+                    ImGui::SetNextItemWidth(240.0f);
+                    ImGui::DragInt("Frames", &animationFrames, 1.0f, 1, MAX_ANIMATION_FRAMES, "%d");
+                    animationFrames = std::clamp(animationFrames, 1, MAX_ANIMATION_FRAMES);
+
+                    ImGui::SetNextItemWidth(240.0f);
+                    // The if is for allowing to update seconds based on animationFrames and the other way
+                    if (ImGui::DragFloat("Seconds", &animationSeconds, 1.0f, 0.0, 100.0, "%.2f seconds"))
+                    {
+                        animationFrames = (int)(animationSeconds * animationFps);
+                        animationFrames = std::clamp(animationFrames, 1, MAX_ANIMATION_FRAMES);
+                    }
+
+                    ImGui::SliderInt("Animation frame", &animationFrame, 0, animationFrames - 1, "frame %d");
+                    animationFrame = std::clamp(animationFrame, 0, animationFrames - 1);
+
+                    ImGui::SetNextItemWidth(150.0f);
+                    ImGui::InputInt("Width", &renderWidth);
+                    renderWidth = std::clamp(renderWidth, 16, 7680);
+
+                    ImGui::SetNextItemWidth(150.0f);
+                    ImGui::InputInt("Height", &renderHeight);
+                    renderHeight = std::clamp(renderHeight, 16, 4320);
+
+                    ImGui::InputText("File output name", &mellonInfo.output, ImGuiInputTextFlags_CharsNoBlank);
+                // End the disabled area affected by the recording
+                ImGui::EndDisabled();
+
+
+                texture.Resize(renderWidth, renderHeight);
+
+
+                if (!recording && ImGui::Button("Render"))
+                {
+                    mellonInfo.width = renderWidth;
+                    mellonInfo.height = renderHeight;
+                    mellonInfo.fps = animationFps;
+                    animationFrame = 0;
+
+                    if (recorder.Start(mellonInfo))
+                    {
+                        recording = true;
+                        // for max speed (util I make it seperate from main loop)
+                        glfwSwapInterval(0);
+                    }
+                }
+
+                if (recording)
+                {
+                    const float progress = (animationFrame + 1) / (float)animationFrames;
+                    char buffer[64];
+                    snprintf(buffer, sizeof(buffer), "%d/%d", animationFrame + 1, animationFrames);
+
+                    ImGui::ProgressBar(progress, ImVec2(0.0f, 0.0f), buffer);
+                }
+
+                if (!recorder.GetError().empty())
+                {
+                    ImGui::TextColored(ImVec4(1.0, 0.0, 0.0, 1.0), "%s", recorder.GetError().c_str());
+                }
+
+            ImGui::End();
+
+
+            ImGui::Begin("Scene values");
+
+                if (ImGui::Button("Reload shader"))
+                {
+                    if (sceneShader.Reload())
+                    {
+                        sceneShader.Use();
+                        sceneShader.SetInt("uImage", 0);
+                    }
+                }
+
+                if (!sceneShader.GetError().empty())
+                {
+                    ImGui::TextColored(ImVec4(1.0, 0.0, 0.0, 1.0), "%s", sceneShader.GetError().c_str());
+                }
 
             ImGui::End();
 
 
             ImGui::Begin("Scene");
 
-            {
+                const float animationTime = animationFrame / (float)animationFrames;
+
                 sceneShader.Use();
-                glDispatchCompute(texture_width, texture_height, 1);
-                glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
-            }
+                sceneShader.SetFloat("uTime", animationTime);
 
-            ImGui::Image((ImTextureID)(intptr_t)texture, ImVec2(texture_width, texture_height));
+                const int localSizeX = 8;
+                const int localSizeY = 8;
+                const int groupSizeX = (renderWidth + (localSizeX - 1)) / localSizeX;
+                const int groupSizeY = (renderHeight + (localSizeY - 1)) / localSizeY;
 
+                glDispatchCompute(groupSizeX, groupSizeY, 1);
+                glMemoryBarrier(GL_ALL_BARRIER_BITS);
+
+                if (recording && !recorder.GetFrame(texture.Get()))
+                {
+                    recorder.Stop();
+                    recording = false;
+                    glfwSwapInterval(1);
+                }
+
+                ImGui::Image((ImTextureID)(intptr_t)texture.Get(),ImVec2(texture.GetWidth(), texture.GetHeight()));
             ImGui::End();
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
 
         glfwSwapBuffers(window.Get());
+
+
+        if (recording)
+        {
+            animationFrame++;
+
+            if (animationFrame >= animationFrames)
+            {
+                recorder.Stop();
+                recording = false;
+                glfwSwapInterval(1);
+            }
+        }
+        else if (animate)
+        {
+            animationFrame = (animationFrame + 1) % animationFrames;
+        }
     }
 
-    glDeleteTextures(1, &texture);
+    if (recording)
+    {
+        recorder.Stop();
+    }
 
     sceneShader.Delete();
 
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();
-
-    window.Destroy();
 
     return 0;
 }

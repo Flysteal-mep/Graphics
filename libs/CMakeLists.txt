@@ -25,6 +25,7 @@ add_library(imgui STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/imgui/imgui_demo.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/imgui/backends/imgui_impl_glfw.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/imgui/backends/imgui_impl_opengl3.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/imgui/misc/cpp/imgui_stdlib.cpp"
 )
 
 target_include_directories(imgui PUBLIC
@@ -35,7 +36,7 @@ target_include_directories(imgui PUBLIC
 target_link_libraries(imgui PUBLIC glfw)
 
 # find_package(glm CONFIG REQUIRED)
-add_subdirectory(glm)
+# add_subdirectory(glm)
 
 
 add_library(projectLibs INTERFACE)
@@ -43,5 +44,5 @@ target_link_libraries(projectLibs INTERFACE
     glad
     glfw
     imgui
-    glm::glm
+    # glm::glm
 )
