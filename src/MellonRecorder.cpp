@@ -72,7 +72,8 @@ bool MellonRecorder::Start(const MellonRecorderInfo& info)
     std::signal(SIGPIPE, SIG_IGN);
     m_ffmpeg = popen(command.c_str(), "w");
 #else
-    m_ffmpeg = _popen(command.c_str(), "wb");
+    const std::string wrappedCommand = "\"" + command + "\"";
+    m_ffmpeg = _popen(wrappedCommand.c_str(), "wb");
 #endif
 
     if (!m_ffmpeg)
