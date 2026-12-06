@@ -1,6 +1,9 @@
 #include "MellonRecorder.hpp"
 #include <csignal>
 #include <iostream>
+#include <filesystem>
+#include <string>
+
 
 MellonRecorder::~MellonRecorder()
 {
@@ -266,10 +269,30 @@ bool MellonRecorder::WritePendingFrame()
     return written;
 }
 
+std::string FindBin(const std::string& input)
+{
+#ifdef _WIN32
+    const std::string name = std::filesystem::path(input).has_extension() ? input : input + ".exe";
+#else
+    const std::string name = input;
+#endif
+
+    const std::filesystem::path bundled = std::filesystem::path("bin") / name;
+
+    if (std::filesystem::exists(bundled))
+    {
+        return bundled.string();
+    }
+
+    return input;
+}
+
 std::string MellonRecorder::BuildCommand() const
 {
+    const std::string ffmpeg = FindBin("ffmpeg");
+
     return
-        "ffmpeg -y -loglevel error "
+        "\"" + ffmpeg + "\" -y -loglevel error " +
         "-f rawvideo "
         "-pixel_format rgba "
         "-video_size " +
