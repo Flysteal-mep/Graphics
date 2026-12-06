@@ -91,8 +91,8 @@ int main()
     MellonRecorder recorder;
     MellonRecorderInfo mellonInfo
     {
-        (uint)renderWidth,
-        (uint)renderHeight,
+        (unsigned int)renderWidth,
+        (unsigned int)renderHeight,
         60,
         "output.mp4"
     };
