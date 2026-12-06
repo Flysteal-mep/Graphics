@@ -276,15 +276,7 @@ std::string FindBin(const std::string& input)
 #else
     const std::string name = input;
 #endif
-
-    const std::filesystem::path bundled = std::filesystem::path("bin") / name;
-
-    if (std::filesystem::exists(bundled))
-    {
-        return bundled.string();
-    }
-
-    return input;
+    return name;
 }
 
 std::string MellonRecorder::BuildCommand() const
