@@ -151,7 +151,7 @@ bool MellonRecorder::Stop()
 {
     bool success = m_error.empty();
 
-    // GetFrame() always leaves the newest frame in flight.
+    // GetFrame() always leaves the newest frame in flight
     if (m_pendingPBO >= 0)
     {
         success = WritePendingFrame() && success;

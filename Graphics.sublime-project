@@ -27,7 +27,7 @@
                 "${project_path}/build.sh",
                 "--run",
                 "--generator", "Ninja",
-                "--build-type", "Release",
+                "--build-type", "Debug",
                 "--compiler", "clang",
                 "--out", "Software"
             ],

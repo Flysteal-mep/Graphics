@@ -15,6 +15,7 @@ add_executable(Software "${SRC_FILES}")
 target_include_directories(Software PUBLIC "${CMAKE_SOURCE_DIR}/include")
 target_include_directories(Software PRIVATE "${CMAKE_SOURCE_DIR}/src")
 
+target_link_options(Software PRIVATE -static-libstdc++ -static-libgcc)
 target_link_libraries(Software PRIVATE projectLibs)
 
 

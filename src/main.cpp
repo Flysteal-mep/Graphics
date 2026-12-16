@@ -10,6 +10,12 @@
 #include "imgui_impl_opengl3.h"
 #include "misc/cpp/imgui_stdlib.h"
 
+
+void glfwErrorCallback(int error, const char* description)
+{
+    std::cerr << "Error: " << description << std::endl;
+}
+
 void WindowSizeCallback(GLFWwindow* window, int width, int height)
 {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -18,6 +24,8 @@ void WindowSizeCallback(GLFWwindow* window, int width, int height)
 
 int main()
 {
+    glfwSetErrorCallback(glfwErrorCallback);
+
     if (!glfwInit())
     {
         std::cerr << "- Failed to initialize GLFW\n";
@@ -26,7 +34,7 @@ int main()
 
     // Source - https://stackoverflow.com/q/30148989
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 4);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     // glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
     #ifdef __APPLE__
@@ -79,7 +87,6 @@ int main()
 
     RenderTexture texture;
     texture.Resize(renderWidth, renderHeight);
-
 
     Shader sceneShader;
     sceneShader.Add("rsc/shaders/compute.glsl", GL_COMPUTE_SHADER);
@@ -192,6 +199,12 @@ int main()
                     snprintf(buffer, sizeof(buffer), "%d/%d", animationFrame + 1, animationFrames);
 
                     ImGui::ProgressBar(progress, ImVec2(0.0f, 0.0f), buffer);
+                    if (ImGui::Button("Cancel"))
+                    {
+                        recording = false;
+                        recorder.Stop();
+                        glfwSwapInterval(1);
+                    }
                 }
 
                 if (!recorder.GetError().empty())
@@ -243,7 +256,22 @@ int main()
                     glfwSwapInterval(1);
                 }
 
-                ImGui::Image((ImTextureID)(intptr_t)texture.Get(),ImVec2(texture.GetWidth(), texture.GetHeight()));
+                ImVec2 available = ImGui::GetContentRegionAvail();
+
+                float scale = std::min(
+                    available.x / (float)texture.GetWidth(),
+                    available.y / (float)texture.GetHeight()
+                );
+
+                ImGui::Image(
+                    (ImTextureID)(intptr_t)texture.Get(),
+                    ImVec2(
+                        texture.GetWidth() * scale,
+                        texture.GetHeight() * scale
+                    ),
+                    ImVec2(0, 1),
+                    ImVec2(1, 0)
+                );
             ImGui::End();
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

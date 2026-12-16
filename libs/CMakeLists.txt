@@ -2,11 +2,11 @@ cmake_minimum_required(VERSION 3.28.0 FATAL_ERROR)
 project(projectLibs LANGUAGES C CXX)
 
 add_library(glad STATIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/glad/src/gl.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/glad-4.4/src/gl.c"
 )
 
 target_include_directories(glad PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/glad/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/glad-4.4/include"
 )
 
 set(GLFW_LIBRARY_TYPE STATIC)
